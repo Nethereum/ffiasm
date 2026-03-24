@@ -7,9 +7,9 @@ using namespace std;
 // The function we want to execute on the new thread.
 
 template <typename Field>
-u_int32_t FFT<Field>::log2(u_int64_t n) {
+uint32_t FFT<Field>::log2(uint64_t n) {
     assert(n!=0);
-    u_int32_t res=0;
+    uint32_t res=0;
     while (n!=1) {
         n >>= 1;
         res ++;
@@ -17,7 +17,7 @@ u_int32_t FFT<Field>::log2(u_int64_t n) {
     return res;
 }
 
-static inline u_int64_t BR(u_int64_t x, u_int64_t domainPow)
+static inline uint64_t BR(uint64_t x, uint64_t domainPow)
 {
     x = (x >> 16) | (x << 16);
     x = ((x & 0xFF00FF00) >> 8) | ((x & 0x00FF00FF) << 8);
@@ -29,12 +29,12 @@ static inline u_int64_t BR(u_int64_t x, u_int64_t domainPow)
 #define ROOT(s,j) (rootsOfUnit[(1<<(s))+(j)])
 
 template <typename Field>
-FFT<Field>::FFT(u_int64_t maxDomainSize, uint32_t _nThreads)
+FFT<Field>::FFT(uint64_t maxDomainSize, uint32_t _nThreads)
     : threadPool(ThreadPool::defaultPool())
 {
     f = Field::field;
 
-    u_int32_t domainPow = log2(maxDomainSize);
+    uint32_t domainPow = log2(maxDomainSize);
 
     mpz_t m_qm1d2;
     mpz_t m_q;
@@ -122,10 +122,10 @@ FFT<Field>::~FFT() {
 
 /*
 template <typename Field>
-void FFT<Field>::reversePermutationInnerLoop(Element *a, u_int64_t from, u_int64_t to, u_int32_t domainPow) {
+void FFT<Field>::reversePermutationInnerLoop(Element *a, uint64_t from, uint64_t to, uint32_t domainPow) {
     Element tmp;
-    for (u_int64_t i=from; i<to; i++) {
-        u_int64_t r = BR(i, domainPow);
+    for (uint64_t i=from; i<to; i++) {
+        uint64_t r = BR(i, domainPow);
         if (i>r) {
             f.copy(tmp, a[i]);
             f.copy(a[i], a[r]);
@@ -136,18 +136,18 @@ void FFT<Field>::reversePermutationInnerLoop(Element *a, u_int64_t from, u_int64
 
 
 template <typename Field>
-void FFT<Field>::reversePermutation(Element *a, u_int64_t n) {
+void FFT<Field>::reversePermutation(Element *a, uint64_t n) {
     int domainPow = log2(n);
     std::vector<std::thread> threads(nThreads-1);
-    u_int64_t increment = n / nThreads;
+    uint64_t increment = n / nThreads;
     if (increment) {
-        for (u_int64_t i=0; i<nThreads-1; i++) {
+        for (uint64_t i=0; i<nThreads-1; i++) {
             threads[i] = std::thread (&FFT<Field>::reversePermutationInnerLoop, this, a, i*increment, (i+1)*increment, domainPow);
         }
     }
     reversePermutationInnerLoop(a, (nThreads-1)*increment, n, domainPow);
     if (increment) {
-        for (u_int32_t i=0; i<nThreads-1; i++) {
+        for (uint32_t i=0; i<nThreads-1; i++) {
             if (threads[i].joinable()) threads[i].join();
         }
     }
@@ -156,13 +156,13 @@ void FFT<Field>::reversePermutation(Element *a, u_int64_t n) {
 
 
 template <typename Field>
-void FFT<Field>::reversePermutation(Element *a, u_int64_t n) {
+void FFT<Field>::reversePermutation(Element *a, uint64_t n) {
     int domainPow = log2(n);
 
     threadPool.parallelFor(0, n, [&] (int begin, int end, int numThread) {
-        for (u_int64_t i=begin; i<end; i++) {
+        for (uint64_t i=begin; i<end; i++) {
             Element tmp;
-            u_int64_t r = BR(i, domainPow);
+            uint64_t r = BR(i, domainPow);
             if (i>r) {
                 f.copy(tmp, a[i]);
                 f.copy(a[i], a[r]);
@@ -174,20 +174,20 @@ void FFT<Field>::reversePermutation(Element *a, u_int64_t n) {
 
 
 template <typename Field>
-void FFT<Field>::fft(Element *a, u_int64_t n) {
+void FFT<Field>::fft(Element *a, uint64_t n) {
     reversePermutation(a, n);
-    u_int64_t domainPow =log2(n);
-    assert(((u_int64_t)1 << domainPow) == n);
-    for (u_int32_t s=1; s<=domainPow; s++) {
-        u_int64_t m = 1 << s;
-        u_int64_t mdiv2 = m >> 1;
+    uint64_t domainPow =log2(n);
+    assert(((uint64_t)1 << domainPow) == n);
+    for (uint32_t s=1; s<=domainPow; s++) {
+        uint64_t m = 1 << s;
+        uint64_t mdiv2 = m >> 1;
 
         threadPool.parallelFor(0, (n>>1), [&] (int begin, int end, int numThread) {
-            for (u_int64_t i=begin; i< end; i++) {
+            for (uint64_t i=begin; i< end; i++) {
                 Element t;
                 Element u;
-                u_int64_t k=(i/mdiv2)*m;
-                u_int64_t j=i%mdiv2;
+                uint64_t k=(i/mdiv2)*m;
+                uint64_t j=i%mdiv2;
 
                 f.mul(t, root(s, j), a[k+j+mdiv2]);
                 f.copy(u,a[k+j]);
@@ -199,15 +199,15 @@ void FFT<Field>::fft(Element *a, u_int64_t n) {
 }
 
 template <typename Field>
-void FFT<Field>::ifft(Element *a, u_int64_t n ) {
+void FFT<Field>::ifft(Element *a, uint64_t n ) {
     fft(a, n);
-    u_int64_t domainPow =log2(n);
-    u_int64_t nDiv2= n >> 1; 
+    uint64_t domainPow =log2(n);
+    uint64_t nDiv2= n >> 1; 
 
     threadPool.parallelFor(1, nDiv2, [&] (int begin, int end, int numThread) {
-        for (u_int64_t i=begin; i<end; i++) {
+        for (uint64_t i=begin; i<end; i++) {
             Element tmp;
-            u_int64_t r = n-i;
+            uint64_t r = n-i;
             f.copy(tmp, a[i]);
             f.mul(a[i], a[r], powTwoInv[domainPow]);
             f.mul(a[r], tmp, powTwoInv[domainPow]);
@@ -220,9 +220,9 @@ void FFT<Field>::ifft(Element *a, u_int64_t n ) {
 
 
 template <typename Field>
-void FFT<Field>::printVector(Element *a, u_int64_t n ) {
+void FFT<Field>::printVector(Element *a, uint64_t n ) {
     cout << "[" << endl;
-    for (u_int64_t i=0; i<n; i++) {
+    for (uint64_t i=0; i<n; i++) {
         cout << f.toString(a[i]) << endl;
     }
     cout << "]" << endl;
