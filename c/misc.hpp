@@ -168,9 +168,12 @@ public:
     }
 
     static unsigned int defaultThreadCount() {
+#ifdef RAPIDSNARK_SINGLE_THREAD
+        return 1;
+#else
         unsigned int n = std::thread::hardware_concurrency();
-
         return n == 0 ? 1 : n;
+#endif
     }
 
     static ThreadPool& defaultPool() {
